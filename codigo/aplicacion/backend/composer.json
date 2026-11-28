@@ -1,0 +1,24 @@
+{
+    "name": "cuentas-claras/backend",
+    "description": "API REST en PHP puro para Cuentas Claras (control de gastos y ahorro)",
+    "type": "project",
+    "require": {
+        "php": ">=8.2",
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
+        "ext-mbstring": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0"
+    },
+    "autoload": {
+        "psr-4": { "App\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "Pruebas\\": "tests/" }
+    },
+    "scripts": {
+        "servir": "php -S localhost:8000 -t public",
+        "pruebas": "phpunit"
+    }
+}

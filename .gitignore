@@ -1,0 +1,12 @@
+.env
+vendor/
+node_modules/
+*.log
+storage/logs/*
+!storage/logs/.gitkeep
+.phpunit.cache/
+.phpunit.result.cache
+coverage/
+.vscode/
+.idea/
+dist/
