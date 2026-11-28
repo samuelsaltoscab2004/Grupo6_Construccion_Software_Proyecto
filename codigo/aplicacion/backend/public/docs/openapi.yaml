@@ -1,0 +1,425 @@
+openapi: 3.0.3
+info:
+  title: Cuentas Claras - API
+  version: 1.0.0
+  description: |
+    API REST para controlar gastos mensuales, definir límites por sección y ahorrar a largo plazo.
+
+    **Cómo probar:**
+    1. `POST /autenticacion/registro` (o `/ingreso`) y copia el `token`.
+    2. Pulsa **Authorize** (candado) y pega el token (sin la palabra Bearer).
+    3. Flujo sugerido: definir presupuesto del mes → crear secciones → registrar gastos → crear metas.
+
+    Éxito: `{ "datos": ... }` · Error: `{ "error": { "codigo", "mensaje", "detalles" } }`.
+    Se puede importar este archivo en Postman (Import → Link/File).
+servers:
+  - url: http://localhost:8000/api
+    description: Local
+tags:
+  - name: Autenticación
+  - name: Planes
+  - name: Apariencia
+  - name: Acumulado
+  - name: Presupuesto
+  - name: Secciones
+  - name: Gastos
+  - name: Metas de ahorro
+
+paths:
+  /salud:
+    get:
+      tags: [Autenticación]
+      summary: Comprueba que la API responde
+      responses:
+        '200': { description: OK }
+
+  /autenticacion/registro:
+    post:
+      tags: [Autenticación]
+      summary: Crear cuenta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Registro' }
+      responses:
+        '201': { description: Cuenta creada. Devuelve usuario y token. }
+        '409': { $ref: '#/components/responses/ReglaNegocio' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /autenticacion/ingreso:
+    post:
+      tags: [Autenticación]
+      summary: Iniciar sesión
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Ingreso' }
+      responses:
+        '200': { description: Devuelve usuario y token. }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /autenticacion/perfil:
+    get:
+      tags: [Autenticación]
+      summary: Datos del usuario autenticado
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Perfil }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+
+  /autenticacion/preferencias:
+    put:
+      tags: [Apariencia]
+      summary: Guardar la paleta de colores y el modo (claro, oscuro, sistema)
+      description: Se puede enviar solo uno de los dos campos. Hay 12 paletas disponibles.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PreferenciasEntrada' }
+      responses:
+        '200': { description: Preferencias guardadas }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /acumulado:
+    get:
+      tags: [Acumulado]
+      summary: Dinero acumulado mes a mes
+      description: |
+        Por cada mes hasta el actual: `sobrante = ingreso - gastos - aportes a metas`.
+        `acumulado` es la suma de los sobrantes hasta ese mes. Los meses futuros no cuentan
+        y las metas canceladas no descuentan.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Totales y detalle mes a mes }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+
+  /planes:
+    get:
+      tags: [Planes]
+      summary: Lista los planes (gratuito, mensual, anual)
+      responses:
+        '200': { description: Lista de planes }
+
+  /catalogo-secciones:
+    get:
+      tags: [Planes]
+      summary: Catálogo de secciones sugeridas (Estudio, Comida, Servicios básicos...)
+      responses:
+        '200': { description: Lista del catálogo }
+
+  /suscripcion:
+    get:
+      tags: [Planes]
+      summary: Plan vigente del usuario
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Plan actual (gratuito si no hay suscripción) }
+    post:
+      tags: [Planes]
+      summary: Contratar plan mensual o anual (pago simulado)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan]
+              properties:
+                plan: { type: string, enum: [mensual, anual], example: mensual }
+      responses:
+        '201': { description: Suscripción activada }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /presupuestos/{anio}/{mes}:
+    parameters:
+      - { $ref: '#/components/parameters/anio' }
+      - { $ref: '#/components/parameters/mes' }
+    put:
+      tags: [Presupuesto]
+      summary: Definir ingreso total y límite de gasto del mes
+      description: Crea o actualiza el presupuesto del mes. El límite no puede superar el ingreso.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PresupuestoEntrada' }
+      responses:
+        '200': { description: Resumen del mes }
+        '409': { $ref: '#/components/responses/ReglaNegocio' }
+        '422': { $ref: '#/components/responses/Validacion' }
+    get:
+      tags: [Presupuesto]
+      summary: Resumen del mes (ingreso, límite, gastado, disponible y secciones)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Resumen del mes }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /presupuestos/{anio}/{mes}/secciones:
+    parameters:
+      - { $ref: '#/components/parameters/anio' }
+      - { $ref: '#/components/parameters/mes' }
+    post:
+      tags: [Secciones]
+      summary: Crear una sección de gasto
+      description: |
+        Usa `catalogo_seccion_id` (del catálogo) o escribe un `nombre` propio.
+        Plan gratuito: máximo 5 secciones por mes (403 `LIMITE_PLAN_SECCIONES`).
+        La suma de límites de las secciones no puede superar el límite del mes.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SeccionEntrada' }
+      responses:
+        '201': { description: Sección creada }
+        '403': { description: Límite del plan alcanzado }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/ReglaNegocio' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /secciones/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/id' }
+    put:
+      tags: [Secciones]
+      summary: Cambiar nombre o límite de una sección
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre: { type: string, example: Servicios del hogar }
+                monto_limite: { type: number, example: 200 }
+      responses:
+        '200': { description: Sección actualizada }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/ReglaNegocio' }
+    delete:
+      tags: [Secciones]
+      summary: Eliminar una sección y todos sus gastos
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Eliminada }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /secciones/{id}/gastos:
+    parameters:
+      - { $ref: '#/components/parameters/id' }
+    get:
+      tags: [Gastos]
+      summary: Gastos de una sección
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Lista de gastos }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    post:
+      tags: [Gastos]
+      summary: Registrar un gasto dentro de una sección
+      description: Si se supera algún límite el gasto se guarda igual y la respuesta incluye `advertencias`.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GastoEntrada' }
+      responses:
+        '201': { description: Gasto registrado (con advertencias si aplica) }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /gastos/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/id' }
+    put:
+      tags: [Gastos]
+      summary: Editar un gasto
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GastoEntrada' }
+      responses:
+        '200': { description: Gasto actualizado }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+    delete:
+      tags: [Gastos]
+      summary: Eliminar un gasto
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Eliminado }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /metas/simulador:
+    post:
+      tags: [Metas de ahorro]
+      summary: Calcula cuánto ahorrar para una meta (no guarda nada)
+      description: Indica `meses` o `fecha_objetivo`. Devuelve cuota mensual, semanal y diaria.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SimuladorEntrada' }
+      responses:
+        '200': { description: Cálculo de ahorro }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /metas:
+    get:
+      tags: [Metas de ahorro]
+      summary: Mis metas (activas y completadas)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Lista de metas con progreso }
+    post:
+      tags: [Metas de ahorro]
+      summary: "Empezar a ahorrar: guarda la meta (máximo 3 activas)"
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MetaEntrada' }
+      responses:
+        '201': { description: Meta creada }
+        '409': { $ref: '#/components/responses/ReglaNegocio' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /metas/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/id' }
+    get:
+      tags: [Metas de ahorro]
+      summary: Detalle de una meta con sus aportes
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Meta }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    delete:
+      tags: [Metas de ahorro]
+      summary: Cancelar una meta (libera el cupo de las 3 activas)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Cancelada }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /metas/{id}/aportes:
+    parameters:
+      - { $ref: '#/components/parameters/id' }
+    post:
+      tags: [Metas de ahorro]
+      summary: Registrar un aporte a la meta
+      description: Al llegar al monto objetivo la meta pasa a `completada`.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [monto]
+              properties:
+                monto: { type: number, example: 150 }
+                fecha: { type: string, format: date, example: '2026-11-28' }
+      responses:
+        '201': { description: Meta actualizada }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/ReglaNegocio' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    anio: { name: anio, in: path, required: true, schema: { type: integer, example: 2026 } }
+    mes:  { name: mes,  in: path, required: true, schema: { type: integer, minimum: 1, maximum: 12, example: 11 } }
+    id:   { name: id,   in: path, required: true, schema: { type: integer, example: 1 } }
+  responses:
+    Validacion:
+      description: Datos inválidos (422)
+      content:
+        application/json:
+          example: { error: { codigo: VALIDACION, mensaje: Hay datos inválidos en la solicitud., detalles: { monto: Debe ser mayor que cero. } } }
+    NoAutenticado:
+      description: Falta token o es inválido (401)
+    NoEncontrado:
+      description: Recurso inexistente (404)
+    ReglaNegocio:
+      description: Se rompe una regla de negocio (409)
+  schemas:
+    Registro:
+      type: object
+      required: [nombre, correo, contrasena]
+      properties:
+        nombre: { type: string, example: Miguel Moreira }
+        correo: { type: string, format: email, example: miguel@correo.com }
+        contrasena: { type: string, minLength: 8, example: ClaveSegura123 }
+    Ingreso:
+      type: object
+      required: [correo, contrasena]
+      properties:
+        correo: { type: string, format: email, example: miguel@correo.com }
+        contrasena: { type: string, example: ClaveSegura123 }
+    PreferenciasEntrada:
+      type: object
+      properties:
+        tema_paleta:
+          type: string
+          enum: [esmeralda, zafiro, borgona, grafito, lavanda, atardecer, oceano, bosque, peonia, medianoche, arena, onix]
+          example: zafiro
+        tema_modo: { type: string, enum: [claro, oscuro, sistema], example: oscuro }
+    PresupuestoEntrada:
+      type: object
+      required: [ingreso_total, limite_gasto]
+      properties:
+        ingreso_total: { type: number, example: 2500, description: Lo que recibes este mes }
+        limite_gasto:  { type: number, example: 1800, description: Máximo que decides gastar }
+    SeccionEntrada:
+      type: object
+      required: [monto_limite]
+      properties:
+        catalogo_seccion_id: { type: integer, example: 3, description: Opcional. Id del catálogo }
+        nombre: { type: string, example: Servicios básicos, description: Obligatorio si no hay catalogo_seccion_id }
+        monto_limite: { type: number, example: 300 }
+    GastoEntrada:
+      type: object
+      required: [descripcion, monto]
+      properties:
+        descripcion: { type: string, example: Luz }
+        monto: { type: number, example: 45.5 }
+        fecha: { type: string, format: date, example: '2026-11-15', description: Opcional. Debe estar dentro del mes de la sección }
+    SimuladorEntrada:
+      type: object
+      required: [monto_objetivo]
+      properties:
+        monto_objetivo: { type: number, example: 6000 }
+        monto_inicial: { type: number, example: 500, description: Lo que ya tienes ahorrado }
+        meses: { type: integer, example: 12, description: Usa meses o fecha_objetivo }
+        fecha_objetivo: { type: string, format: date, example: '2027-11-28' }
+    MetaEntrada:
+      type: object
+      required: [nombre, descripcion, motivacion, monto_objetivo]
+      properties:
+        nombre: { type: string, example: Viaje a Cusco }
+        descripcion: { type: string, example: Viaje de 5 días con mi familia. }
+        motivacion: { type: string, example: Quiero conocer Machu Picchu antes de terminar la carrera. }
+        monto_objetivo: { type: number, example: 6000 }
+        monto_inicial: { type: number, example: 500 }
+        meses: { type: integer, example: 12 }
+        fecha_objetivo: { type: string, format: date }
