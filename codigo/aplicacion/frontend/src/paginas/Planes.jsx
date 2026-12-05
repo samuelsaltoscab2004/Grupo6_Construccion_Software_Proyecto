@@ -9,7 +9,7 @@ import { fechaCorta, moneda } from '../utilidades/formato.js';
 import { usarCarga } from '../utilidades/usarCarga.js';
 
 const BENEFICIOS = {
-  gratuito: ['compra pobre ', 'Gastos ilimitados dentro de cada sección', 'Hasta 3 metas de ahorro', 'Calculadora de ahorro'],
+  gratuito: ['Hasta 5 secciones de gasto por mes', 'Gastos ilimitados dentro de cada sección', 'Hasta 3 metas de ahorro', 'Calculadora de ahorro'],
   mensual: ['Secciones de gasto ilimitadas', 'Gastos ilimitados dentro de cada sección', 'Hasta 3 metas de ahorro', 'Calculadora de ahorro'],
   anual: ['Secciones de gasto ilimitadas', 'Gastos ilimitados dentro de cada sección', 'Hasta 3 metas de ahorro', 'Ahorras el equivalente a 2 meses'],
 };
