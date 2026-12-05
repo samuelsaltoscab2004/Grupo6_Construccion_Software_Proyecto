@@ -32,4 +32,24 @@ final class AutenticacionControlador
     {
         return Respuesta::ok($this->servicio->actualizarPreferencias($s->usuarioId, $s->cuerpo));
     }
+
+    public function preguntasSeguridad(Solicitud $s): Respuesta
+    {
+        return Respuesta::ok($this->servicio->preguntasDisponibles());
+    }
+
+    public function configurarPreguntaSeguridad(Solicitud $s): Respuesta
+    {
+        return Respuesta::ok($this->servicio->configurarPreguntaSeguridad($s->usuarioId, $s->cuerpo));
+    }
+
+    public function preguntaDeRecuperacion(Solicitud $s): Respuesta
+    {
+        return Respuesta::ok($this->servicio->preguntaDeRecuperacion($s->cuerpo));
+    }
+
+    public function recuperarContrasena(Solicitud $s): Respuesta
+    {
+        return Respuesta::ok($this->servicio->recuperarContrasena($s->cuerpo));
+    }
 }

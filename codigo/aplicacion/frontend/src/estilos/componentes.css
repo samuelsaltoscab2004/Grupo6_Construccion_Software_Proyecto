@@ -74,15 +74,16 @@
 .campo { display: flex; flex-direction: column; gap: 6px; }
 .campo label { font-size: .875rem; font-weight: 500; }
 .campo__control { position: relative; display: flex; }
-.campo input, .campo textarea {
+.campo input, .campo textarea, .campo select {
   width: 100%; min-height: 44px; padding: 10px 14px; font: inherit; font-size: 1rem; color: var(--neutral-900);
   background: var(--neutral-0); border: 1px solid var(--neutral-200); border-radius: var(--radius-sm);
   transition: border-color .15s, box-shadow .15s;
 }
 .campo textarea { resize: vertical; min-height: 84px; }
+.campo select { cursor: pointer; }
 .campo input::placeholder, .campo textarea::placeholder { color: var(--neutral-400); }
-.campo input:focus, .campo textarea:focus { outline: none; border-color: var(--primary-500); box-shadow: 0 0 0 3px var(--anillo-foco); }
-.campo--error input, .campo--error textarea { border-color: var(--danger); }
+.campo input:focus, .campo textarea:focus, .campo select:focus { outline: none; border-color: var(--primary-500); box-shadow: 0 0 0 3px var(--anillo-foco); }
+.campo--error input, .campo--error textarea, .campo--error select { border-color: var(--danger); }
 .campo__control--prefijo input { padding-left: 42px; text-align: right; font-variant-numeric: tabular-nums; }
 .campo__prefijo { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--neutral-600); font-size: .875rem; font-weight: 500; pointer-events: none; }
 .campo__error { color: var(--danger); font-size: .8125rem; }
@@ -246,6 +247,8 @@
 .ingreso__encabezado { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-2); }
 .ingreso__marca-movil { display: none; }
 .ingreso__cambio { text-align: center; }
+.ingreso__olvido { text-align: right; margin-top: calc(var(--space-2) * -1); }
+.ingreso__pregunta { padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--neutral-100); font-weight: 600; }
 
 /* ===== Acumulado ===== */
 .acumulado-resumen { display: flex; align-items: center; gap: var(--space-4); color: inherit; transition: border-color .15s, transform .15s; }

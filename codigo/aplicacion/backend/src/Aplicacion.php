@@ -128,7 +128,7 @@ final class Aplicacion
         $planes = new PlanServicio($repoPlanes, $reloj);
 
         return [
-            'autenticacion' => new AutenticacionControlador(new AutenticacionServicio($repoUsuarios, $jwt)),
+            'autenticacion' => new AutenticacionControlador(new AutenticacionServicio($repoUsuarios, $jwt, $reloj)),
             'plan'          => new PlanControlador($planes),
             'catalogo'      => new CatalogoControlador($repoCatalogo),
             'presupuesto'   => new PresupuestoControlador(new PresupuestoServicio($repoPresupuestos, $repoSecciones, $planes)),
@@ -146,6 +146,11 @@ final class Aplicacion
         $r->agregar('POST', '/api/autenticacion/ingreso', [$c['autenticacion'], 'ingresar'], false);
         $r->agregar('GET', '/api/autenticacion/perfil', [$c['autenticacion'], 'perfil']);
         $r->agregar('PUT', '/api/autenticacion/preferencias', [$c['autenticacion'], 'actualizarPreferencias']);
+        // Recuperacion de contrasena con pregunta de seguridad.
+        $r->agregar('GET', '/api/autenticacion/preguntas-seguridad', [$c['autenticacion'], 'preguntasSeguridad'], false);
+        $r->agregar('PUT', '/api/autenticacion/pregunta-seguridad', [$c['autenticacion'], 'configurarPreguntaSeguridad']);
+        $r->agregar('POST', '/api/autenticacion/recuperacion/pregunta', [$c['autenticacion'], 'preguntaDeRecuperacion'], false);
+        $r->agregar('POST', '/api/autenticacion/recuperacion', [$c['autenticacion'], 'recuperarContrasena'], false);
     }
 
     private function rutasPlanes(Enrutador $r, array $c): void

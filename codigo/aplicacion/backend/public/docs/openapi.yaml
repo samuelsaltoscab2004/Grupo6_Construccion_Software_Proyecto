@@ -85,6 +85,57 @@ paths:
         '200': { description: Preferencias guardadas }
         '422': { $ref: '#/components/responses/Validacion' }
 
+  /autenticacion/preguntas-seguridad:
+    get:
+      tags: [Recuperación de contraseña]
+      summary: Lista de preguntas de seguridad que se pueden elegir
+      responses:
+        '200': { description: Lista de textos }
+
+  /autenticacion/pregunta-seguridad:
+    put:
+      tags: [Recuperación de contraseña]
+      summary: Configurar o cambiar la pregunta de seguridad (pide la contraseña actual)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PreguntaSeguridadEntrada' }
+      responses:
+        '200': { description: Pregunta guardada }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /autenticacion/recuperacion/pregunta:
+    post:
+      tags: [Recuperación de contraseña]
+      summary: "Paso 1: obtener la pregunta de seguridad de un correo"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [correo], properties: { correo: { type: string, format: email, example: miguel@correo.com } } }
+      responses:
+        '200': { description: Devuelve la pregunta }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /autenticacion/recuperacion:
+    post:
+      tags: [Recuperación de contraseña]
+      summary: "Paso 2: responder la pregunta y elegir una nueva contraseña"
+      description: Si la respuesta es correcta cambia la contraseña y devuelve usuario y token. Tras 5 respuestas incorrectas se bloquea 15 minutos (429).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecuperacionEntrada' }
+      responses:
+        '200': { description: Contraseña cambiada. Devuelve usuario y token. }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+        '429': { description: Demasiados intentos fallidos (RECUPERACION_BLOQUEADA) }
+
   /acumulado:
     get:
       tags: [Acumulado]
@@ -365,11 +416,27 @@ components:
   schemas:
     Registro:
       type: object
-      required: [nombre, correo, contrasena]
+      required: [nombre, correo, contrasena, pregunta_seguridad, respuesta_seguridad]
       properties:
         nombre: { type: string, example: Miguel Moreira }
         correo: { type: string, format: email, example: miguel@correo.com }
         contrasena: { type: string, minLength: 8, example: ClaveSegura123 }
+        pregunta_seguridad: { type: string, description: Una de GET /autenticacion/preguntas-seguridad, example: "¿En qué ciudad naciste?" }
+        respuesta_seguridad: { type: string, minLength: 2, example: Trujillo }
+    PreguntaSeguridadEntrada:
+      type: object
+      required: [contrasena, pregunta_seguridad, respuesta_seguridad]
+      properties:
+        contrasena: { type: string, example: ClaveSegura123 }
+        pregunta_seguridad: { type: string, example: "¿En qué ciudad naciste?" }
+        respuesta_seguridad: { type: string, example: Trujillo }
+    RecuperacionEntrada:
+      type: object
+      required: [correo, respuesta_seguridad, nueva_contrasena]
+      properties:
+        correo: { type: string, format: email, example: miguel@correo.com }
+        respuesta_seguridad: { type: string, example: trujillo }
+        nueva_contrasena: { type: string, minLength: 8, example: ClaveNueva456 }
     Ingreso:
       type: object
       required: [correo, contrasena]

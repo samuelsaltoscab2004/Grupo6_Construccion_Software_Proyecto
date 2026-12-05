@@ -37,7 +37,11 @@ export function ProveedorAutenticacion({ children }) {
     usuario,
     cargando,
     ingresar: (correo, contrasena) => iniciar('/autenticacion/ingreso', { correo, contrasena }),
-    registrar: (nombre, correo, contrasena) => iniciar('/autenticacion/registro', { nombre, correo, contrasena }),
+    registrar: (datos) => iniciar('/autenticacion/registro', datos),
+    // Restablece la contraseña con la respuesta de seguridad e inicia sesión.
+    recuperar: (datos) => iniciar('/autenticacion/recuperacion', datos),
+    // Actualiza datos del usuario en memoria (ej. tras configurar la pregunta).
+    actualizarUsuario: (cambios) => setUsuario((u) => (u ? { ...u, ...cambios } : u)),
     salir,
   }), [usuario, cargando, iniciar, salir]);
 

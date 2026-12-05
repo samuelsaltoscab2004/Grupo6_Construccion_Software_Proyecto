@@ -35,6 +35,10 @@ CREATE TABLE usuarios (
     contrasena_hash  VARCHAR(255) NOT NULL COMMENT 'Hash generado con password_hash (nunca texto plano)',
     tema_paleta      VARCHAR(30)  NOT NULL DEFAULT 'esmeralda' COMMENT 'Paleta de colores elegida (ver Dominio/Temas.php)',
     tema_modo        ENUM('claro','oscuro','sistema') NOT NULL DEFAULT 'sistema' COMMENT 'Modo claro, oscuro o el del sistema',
+    pregunta_seguridad           VARCHAR(150) NULL COMMENT 'Pregunta elegida (ver Dominio/PreguntasSeguridad.php)',
+    respuesta_seguridad_hash     VARCHAR(255) NULL COMMENT 'Hash de la respuesta normalizada (nunca texto plano)',
+    intentos_recuperacion        TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Respuestas fallidas seguidas al recuperar la contrasena',
+    recuperacion_bloqueada_hasta DATETIME NULL COMMENT 'Hasta cuando no se puede intentar recuperar la contrasena',
     creado_en       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_usuarios_correo (correo)

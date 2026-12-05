@@ -1,13 +1,18 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Boton } from '../componentes/Boton.jsx';
+import { Campo, CampoClave } from '../componentes/Campo.jsx';
 import { Icono } from '../componentes/Icono.jsx';
 import { usarAutenticacion } from '../contextos/AutenticacionContexto.jsx';
+import { usarAvisos } from '../contextos/AvisosContexto.jsx';
 import { usarTema } from '../contextos/TemaContexto.jsx';
 import { api } from '../servicios/api.js';
 import { fechaCorta } from '../utilidades/formato.js';
 import { MODOS, PALETAS, muestra } from '../utilidades/temas.js';
 import { usarCarga } from '../utilidades/usarCarga.js';
+import { usarPreguntasSeguridad } from '../utilidades/usarPreguntasSeguridad.js';
 
-/** Ajustes: apariencia (12 paletas x claro/oscuro), plan y cuenta. */
+/** Ajustes: apariencia (12 paletas x claro/oscuro), plan, cuenta y seguridad. */
 export default function Ajustes() {
   const { usuario, salir } = usarAutenticacion();
   const { paleta, modo, modoEfectivo, cambiar } = usarTema();
@@ -94,6 +99,93 @@ export default function Ajustes() {
           <button className="boton boton--secundario ajustes__boton" onClick={salir}><Icono nombre="salir" tamano={18} /> Cerrar sesión</button>
         </section>
       </div>
+
+      <SeccionSeguridad />
     </>
+  );
+}
+
+/** Pregunta de seguridad: permite recuperar la contraseña si se olvida. */
+function SeccionSeguridad() {
+  const { usuario, actualizarUsuario } = usarAutenticacion();
+  const { avisar } = usarAvisos();
+  const preguntas = usarPreguntasSeguridad();
+  const [abierto, setAbierto] = useState(false);
+  const [datos, setDatos] = useState({ pregunta_seguridad: '', respuesta_seguridad: '', contrasena: '' });
+  const [errores, setErrores] = useState({});
+  const [errorGeneral, setErrorGeneral] = useState('');
+  const [enviando, setEnviando] = useState(false);
+
+  const cambiar = (campo) => (e) => setDatos((d) => ({ ...d, [campo]: e.target.value }));
+  const cerrar = () => {
+    setAbierto(false);
+    setDatos({ pregunta_seguridad: '', respuesta_seguridad: '', contrasena: '' });
+    setErrores({});
+    setErrorGeneral('');
+  };
+
+  const guardar = async (e) => {
+    e.preventDefault();
+    setEnviando(true);
+    setErrores({});
+    setErrorGeneral('');
+    try {
+      const r = await api.put('/autenticacion/pregunta-seguridad', datos);
+      actualizarUsuario(r);
+      avisar('Pregunta de seguridad guardada.');
+      cerrar();
+    } catch (error) {
+      setErrores(error.detalles ?? {});
+      setErrorGeneral(error.codigo === 'VALIDACION' ? '' : error.message);
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <section className="tarjeta" aria-labelledby="titulo-seguridad">
+      <div className="tarjeta__cabecera">
+        <h3 id="titulo-seguridad">Seguridad</h3>
+        {usuario.tiene_pregunta_seguridad
+          ? <span className="chip chip--exito"><Icono nombre="check" tamano={14} /> Configurada</span>
+          : <span className="chip chip--aviso">Sin configurar</span>}
+      </div>
+
+      {!usuario.tiene_pregunta_seguridad && !abierto && (
+        <div className="alerta alerta--aviso" role="status">
+          <Icono nombre="alerta" />
+          Aún no tienes pregunta de seguridad. Sin ella no podrás recuperar tu contraseña si la olvidas.
+        </div>
+      )}
+      {usuario.pregunta_seguridad && !abierto && (
+        <p className="texto-suave texto-pequeno">Tu pregunta: <strong>{usuario.pregunta_seguridad}</strong></p>
+      )}
+
+      {!abierto ? (
+        <button className="boton boton--secundario ajustes__boton" onClick={() => setAbierto(true)}>
+          <Icono nombre="editar" tamano={18} /> {usuario.tiene_pregunta_seguridad ? 'Cambiar pregunta de seguridad' : 'Configurar pregunta de seguridad'}
+        </button>
+      ) : (
+        <form className="formulario" onSubmit={guardar} noValidate>
+          {errorGeneral && <div className="alerta alerta--peligro" role="alert"><Icono nombre="alerta" />{errorGeneral}</div>}
+          <Campo
+            tipo="select" etiqueta="Pregunta de seguridad" opciones={preguntas} placeholder="Elige una pregunta"
+            value={datos.pregunta_seguridad} onChange={cambiar('pregunta_seguridad')} error={errores.pregunta_seguridad}
+          />
+          <Campo
+            etiqueta="Respuesta" value={datos.respuesta_seguridad} onChange={cambiar('respuesta_seguridad')}
+            error={errores.respuesta_seguridad} ayuda="No distingue mayúsculas ni tildes." autoComplete="off"
+          />
+          <CampoClave
+            etiqueta="Tu contraseña actual" value={datos.contrasena} onChange={cambiar('contrasena')}
+            error={errores.contrasena} ayuda="Para confirmar que eres tú." autoComplete="current-password"
+          />
+          <div className="formulario__acciones">
+            <Boton type="button" variante="secundario" onClick={cerrar}>Cancelar</Boton>
+            <Boton type="submit" cargando={enviando}>Guardar</Boton>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }

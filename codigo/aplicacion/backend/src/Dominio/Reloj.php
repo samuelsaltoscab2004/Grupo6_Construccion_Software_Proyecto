@@ -12,4 +12,10 @@ class Reloj
     {
         return new DateTimeImmutable('today');
     }
+
+    /** Fecha y hora actuales (para bloqueos temporales). */
+    public function ahora(): DateTimeImmutable
+    {
+        return new DateTimeImmutable('now');
+    }
 }
