@@ -6,7 +6,7 @@ import { Modal } from '../componentes/Modal.jsx';
 import { Anillo, Esqueleto, EstadoError, EstadoVacio } from '../componentes/Visuales.jsx';
 import { usarAvisos } from '../contextos/AvisosContexto.jsx';
 import { api } from '../servicios/api.js';
-import { fechaCorta, hoyIso, moneda } from '../utilidades/formato.js';
+import { aMonto, fechaCorta, hoyIso, moneda } from '../utilidades/formato.js';
 import { usarCarga } from '../utilidades/usarCarga.js';
 
 export default function Metas() {
@@ -158,7 +158,7 @@ function ModalAporte({ meta, alCerrar, alGuardar }) {
     setErrores({});
     setErrorGeneral('');
     try {
-      const r = await api.post(`/metas/${meta.id}/aportes`, { monto: monto === '' ? null : Number(monto) });
+      const r = await api.post(`/metas/${meta.id}/aportes`, { monto: aMonto(monto) });
       avisar(r.estado === 'completada' ? '¡Felicidades, lograste tu meta!' : 'Aporte registrado.');
       alGuardar();
     } catch (error) {
@@ -200,13 +200,13 @@ function ModalNuevaMeta({ alCerrar, alGuardar }) {
 
   // Recalcula la cuota mientras el usuario escribe (con una pequeña pausa).
   useEffect(() => {
-    const objetivo = Number(datos.monto_objetivo);
+    const objetivo = aMonto(datos.monto_objetivo);
     const plazoListo = modo === 'meses' ? Number(meses) >= 1 : Boolean(fechaObjetivo);
     if (!(objetivo > 0) || !plazoListo) { setSimulacion(null); setErrorSimulacion(''); return undefined; }
 
     let vigente = true;
     const temporizador = setTimeout(() => {
-      api.post('/metas/simulador', { monto_objetivo: objetivo, monto_inicial: Number(datos.monto_inicial) || 0, ...plazo() })
+      api.post('/metas/simulador', { monto_objetivo: objetivo, monto_inicial: aMonto(datos.monto_inicial) ?? 0, ...plazo() })
         .then((r) => { if (vigente) { setSimulacion(r); setErrorSimulacion(''); } })
         .catch((e) => { if (vigente) { setSimulacion(null); setErrorSimulacion(Object.values(e.detalles ?? {})[0] ?? e.message); } });
     }, 400);
@@ -224,8 +224,8 @@ function ModalNuevaMeta({ alCerrar, alGuardar }) {
         nombre: datos.nombre,
         descripcion: datos.descripcion,
         motivacion: datos.motivacion,
-        monto_objetivo: datos.monto_objetivo === '' ? null : Number(datos.monto_objetivo),
-        monto_inicial: datos.monto_inicial === '' ? 0 : Number(datos.monto_inicial),
+        monto_objetivo: aMonto(datos.monto_objetivo),
+        monto_inicial: aMonto(datos.monto_inicial) ?? 0,
         ...plazo(),
       });
       avisar('¡Meta creada! Ya puedes empezar a ahorrar.');

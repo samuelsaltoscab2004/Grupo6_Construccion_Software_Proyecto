@@ -30,7 +30,11 @@ export function Campo({ etiqueta, error, ayuda, prefijo, tipo = 'text', classNam
   );
 }
 
-/** Campo de monto: teclado numérico, 2 decimales, prefijo S/. */
+/**
+ * Campo de monto: teclado numérico y prefijo S/.
+ * Es de texto (no type="number") para aceptar separadores de miles como "20.000";
+ * el valor se convierte con aMonto() de utilidades/formato.js.
+ */
 export function CampoMonto(props) {
-  return <Campo prefijo="S/" tipo="number" inputMode="decimal" step="0.01" min="0" placeholder="0.00" {...props} />;
+  return <Campo prefijo="S/" tipo="text" inputMode="decimal" autoComplete="off" placeholder="0.00" {...props} />;
 }

@@ -10,7 +10,7 @@ import { usarAutenticacion } from '../contextos/AutenticacionContexto.jsx';
 import { usarAvisos } from '../contextos/AvisosContexto.jsx';
 import { usarMes } from '../contextos/MesContexto.jsx';
 import { api } from '../servicios/api.js';
-import { capitalizar, moneda, nombreMes, saludo } from '../utilidades/formato.js';
+import { aMonto, capitalizar, moneda, nombreMes, saludo } from '../utilidades/formato.js';
 import { usarCarga } from '../utilidades/usarCarga.js';
 
 /** Formulario para definir el ingreso total y el límite de gasto del mes. */
@@ -29,8 +29,8 @@ export function FormularioPresupuesto({ anio, mes, inicial, alGuardar, alCancela
     setErrorGeneral('');
     try {
       await api.put(`/presupuestos/${anio}/${mes}`, {
-        ingreso_total: ingreso === '' ? null : Number(ingreso),
-        limite_gasto: limite === '' ? null : Number(limite),
+        ingreso_total: aMonto(ingreso),
+        limite_gasto: aMonto(limite),
       });
       avisar('Presupuesto guardado.');
       alGuardar();

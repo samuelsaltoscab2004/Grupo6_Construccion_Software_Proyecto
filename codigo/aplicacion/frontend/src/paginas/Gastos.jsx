@@ -9,7 +9,7 @@ import { BarraProgreso, Esqueleto, EstadoError, EstadoVacio, tonoPorUso } from '
 import { usarAvisos } from '../contextos/AvisosContexto.jsx';
 import { usarMes } from '../contextos/MesContexto.jsx';
 import { api } from '../servicios/api.js';
-import { capitalizar, diasDelMes, fechaCorta, hoyIso, moneda, nombreMes, rellenar } from '../utilidades/formato.js';
+import { aMonto, capitalizar, diasDelMes, fechaCorta, hoyIso, moneda, nombreMes, rellenar } from '../utilidades/formato.js';
 import { usarCarga } from '../utilidades/usarCarga.js';
 
 const ETIQUETA_ESTADO = { normal: null, cerca_del_limite: 'Cerca del límite', excedida: 'Límite superado' };
@@ -231,7 +231,7 @@ function ModalSeccion({ anio, mes, seccion, catalogo, existentes, sinAsignar, al
     setErrores({});
     setErrorGeneral('');
     try {
-      const montoLimite = limite === '' ? null : Number(limite);
+      const montoLimite = aMonto(limite);
       if (editando) await api.put(`/secciones/${seccion.id}`, { nombre, monto_limite: montoLimite });
       else await api.post(`/presupuestos/${anio}/${mes}/secciones`, { nombre, catalogo_seccion_id: catalogoId ?? undefined, monto_limite: montoLimite });
       avisar(editando ? 'Sección actualizada.' : 'Sección creada.');
@@ -300,7 +300,7 @@ function ModalGasto({ seccion, anio, mes, gasto, alCerrar, alGuardar }) {
     setEnviando(true);
     setErrores({});
     setErrorGeneral('');
-    const cuerpo = { descripcion, monto: monto === '' ? null : Number(monto), fecha };
+    const cuerpo = { descripcion, monto: aMonto(monto), fecha };
     try {
       if (editando) {
         await api.put(`/gastos/${gasto.id}`, cuerpo);
