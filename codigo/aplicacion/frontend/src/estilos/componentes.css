@@ -1,5 +1,5 @@
 /* ===== Estructura general ===== */
-.diseno { min-height: 100vh; }
+.diseno { min-height: 100vh; padding-left: var(--ancho-barra); }
 .contenido { padding: var(--space-8) var(--space-8) var(--space-12); max-width: 1200px; margin: 0 auto; }
 .barra-superior, .barra-inferior { display: none; }
 
@@ -299,6 +299,7 @@
 
 @media (max-width: 1023px) {
   .barra-lateral { display: none; }
+  .diseno { padding-left: 0; }
   .barra-superior {
     position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
     padding: var(--space-3) var(--space-4); background: var(--primary-900); color: #EDEBE4;
