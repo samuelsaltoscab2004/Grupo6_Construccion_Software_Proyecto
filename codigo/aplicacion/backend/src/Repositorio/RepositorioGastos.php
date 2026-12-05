@@ -19,4 +19,7 @@ interface RepositorioGastos
 
     /** Total gastado en todas las secciones de un presupuesto mensual. */
     public function totalDelPresupuesto(int $presupuestoId): float;
+
+    /** Todos los gastos de un presupuesto, con nombre de seccion. */
+    public function listarPorPresupuesto(int $presupuestoId): array;
 }

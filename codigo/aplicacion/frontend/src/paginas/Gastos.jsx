@@ -15,10 +15,24 @@ import { usarCarga } from '../utilidades/usarCarga.js';
 const ETIQUETA_ESTADO = { normal: null, cerca_del_limite: 'Cerca del límite', excedida: 'Límite superado' };
 
 export default function Gastos() {
+  const { avisar } = usarAvisos();
   const { anio, mes } = usarMes();
   const [modalSeccion, setModalSeccion] = useState(null); // { seccion? }
+  const [exportando, setExportando] = useState(false);
   const { datos: r, cargando, error, recargar } = usarCarga(() => api.get(`/presupuestos/${anio}/${mes}`), [anio, mes]);
   const { datos: catalogo } = usarCarga(() => api.get('/catalogo-secciones'), []);
+
+  const exportarCsv = async () => {
+    setExportando(true);
+    try {
+      await api.descargar(`/presupuestos/${anio}/${mes}/exportar`);
+      avisar('Archivo CSV descargado.');
+    } catch (e) {
+      avisar(e.message, 'error');
+    } finally {
+      setExportando(false);
+    }
+  };
 
   const sinPresupuesto = error?.estado === 404;
   const plan = r?.plan;
@@ -66,6 +80,9 @@ export default function Gastos() {
               <Link to="/planes" className="boton boton--dorado"><Icono nombre="corona" tamano={18} /> Desbloquear más secciones</Link>
             ) : (
               <Boton onClick={() => setModalSeccion({})}><Icono nombre="mas" tamano={18} /> Nueva sección</Boton>
+            )}
+            {r.secciones.some((s) => s.gastado > 0) && (
+              <Boton variante="secundario" onClick={exportarCsv} cargando={exportando}><Icono nombre="descargar" tamano={18} /> Exportar CSV</Boton>
             )}
           </section>
 

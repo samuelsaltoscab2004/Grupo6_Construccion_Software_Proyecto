@@ -20,6 +20,7 @@ const TRAZOS = {
   grafico: 'M3 20h18M6 20v-7M11 20V6M16 20v-9M21 20V9',
   ajustes: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6',
   brillo: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z',
+  descargar: 'M12 3v12M12 15l-4-4M12 15l4-4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2',
 };
 
 export function Icono({ nombre, tamano = 20, className = '' }) {

@@ -53,9 +53,38 @@ async function solicitar(metodo, ruta, cuerpo) {
   return json?.datos ?? null;
 }
 
+/** Descarga un archivo desde la API (el servidor responde con Content-Disposition). */
+async function descargarArchivo(ruta) {
+  const token = almacenToken.leer();
+  let respuesta;
+  try {
+    respuesta = await fetch(URL_BASE + ruta, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch {
+    throw new ErrorApi('No pudimos conectar con el servidor.', 'SIN_CONEXION');
+  }
+  if (!respuesta.ok) {
+    const json = await respuesta.json().catch(() => null);
+    throw new ErrorApi(json?.error?.mensaje ?? 'Error al exportar.', json?.error?.codigo ?? 'ERROR', respuesta.status);
+  }
+  const blob = await respuesta.blob();
+  const disposicion = respuesta.headers.get('Content-Disposition') ?? '';
+  const nombre = disposicion.match(/filename="?([^"]+)"?/)?.[1] ?? 'exportacion.csv';
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombre;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  URL.revokeObjectURL(url);
+}
+
 export const api = {
   get: (ruta) => solicitar('GET', ruta),
   post: (ruta, cuerpo = {}) => solicitar('POST', ruta, cuerpo),
   put: (ruta, cuerpo = {}) => solicitar('PUT', ruta, cuerpo),
   eliminar: (ruta) => solicitar('DELETE', ruta),
+  descargar: (ruta) => descargarArchivo(ruta),
 };

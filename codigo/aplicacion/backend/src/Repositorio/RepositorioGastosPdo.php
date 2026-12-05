@@ -59,4 +59,17 @@ final class RepositorioGastosPdo implements RepositorioGastos
         $sentencia->execute(['presupuesto' => $presupuestoId]);
         return (float) $sentencia->fetchColumn();
     }
+
+    public function listarPorPresupuesto(int $presupuestoId): array
+    {
+        $sentencia = Conexion::obtener()->prepare(
+            'SELECT g.fecha, s.nombre AS seccion, g.descripcion, g.monto
+               FROM gastos g
+               JOIN secciones_presupuesto s ON s.id = g.seccion_id
+              WHERE s.presupuesto_id = :presupuesto
+              ORDER BY g.fecha ASC, s.nombre ASC, g.id ASC'
+        );
+        $sentencia->execute(['presupuesto' => $presupuestoId]);
+        return $sentencia->fetchAll();
+    }
 }

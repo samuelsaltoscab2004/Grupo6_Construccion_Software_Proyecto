@@ -6,6 +6,7 @@ namespace App;
 use App\Controlador\AcumuladoControlador;
 use App\Controlador\AutenticacionControlador;
 use App\Controlador\CatalogoControlador;
+use App\Controlador\ExportacionControlador;
 use App\Controlador\GastoControlador;
 use App\Controlador\MetaAhorroControlador;
 use App\Controlador\PlanControlador;
@@ -136,6 +137,7 @@ final class Aplicacion
             'gasto'         => new GastoControlador(new GastoServicio($repoGastos, $repoSecciones, $reloj)),
             'acumulado'     => new AcumuladoControlador(new AcumuladoServicio(new RepositorioAcumuladoPdo(), new CalculadoraAcumulado(), $reloj)),
             'meta'          => new MetaAhorroControlador(new MetaAhorroServicio($repoMetas, new CalculadoraAhorro(), $reloj, $transaccion)),
+            'exportacion'   => new ExportacionControlador($repoPresupuestos, $repoGastos),
         ];
     }
 
@@ -165,6 +167,7 @@ final class Aplicacion
     {
         $r->agregar('PUT', '/api/presupuestos/{anio}/{mes}', [$c['presupuesto'], 'definir']);
         $r->agregar('GET', '/api/presupuestos/{anio}/{mes}', [$c['presupuesto'], 'resumen']);
+        $r->agregar('GET', '/api/presupuestos/{anio}/{mes}/exportar', [$c['exportacion'], 'gastosCsv']);
         $r->agregar('GET', '/api/acumulado', [$c['acumulado'], 'resumen']);
         $r->agregar('POST', '/api/presupuestos/{anio}/{mes}/secciones', [$c['seccion'], 'crear']);
         $r->agregar('PUT', '/api/secciones/{id}', [$c['seccion'], 'actualizar']);
